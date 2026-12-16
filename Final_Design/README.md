@@ -47,7 +47,7 @@ The PCB for the pulse oximeter combines all of the previous features into a sing
 
 ### Testing and Results
 
- As of 9/26/2026, the board is still in manufacturing and will be programmed and validated upon arrival. 
+ As of 12/15/2026, the board is in the final stage of testing, with final improvements being implemented.
 
 ## List of Major Components/Datasheets
 
