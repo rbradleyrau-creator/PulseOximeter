@@ -47,7 +47,13 @@ The PCB for the pulse oximeter combines all of the previous features into a sing
 
 ### Testing and Results
 
- As of 12/15/2026, the board is in the final stage of testing, with final improvements being implemented.
+The board arrived late October 2026, and entered testing in early December of the same year. One significant problem came up during testing which had to do with noise caused by the buck converter. The issue was that 
+the buck converter was interfering with the SPI communication between the STM32 and MAX8614, causing bits to flip in data transfer. This was resolved by lowering the SPI communication speed to 62.5KHz, from 2MHz, which reduced the error rate from 30% to ~0%. If this board were to be redesigned, greater care would be taken to avoid this interference, allowing higher communication speeds to be achieved. This could also be done by swapping the Buck converter to an LDO, at the cost of battery life. On a related note, a redesign would also include a MOSFET connected to the LCD power pin, allowing the backlight to be turned off, increasing battery life.
+ <br><br>
+	Once testing was completed, the enclosure was printed and the device was assembled. A demonstration is available below for the completed project.
+	
+As of 12/16/2026, the demonstration is a work in progress.
+
 
 ## List of Major Components/Datasheets
 
