@@ -58,6 +58,13 @@ the buck converter was interfering with the SPI communication between the STM32 
    
 </div>
 
+## Known Issues
+
+This board currently has two known issues: <br>
+
+1. The SPI communication between the MAX86141 sensor and STM32 is highly susceptible to interference from nearby electronics along with the onboard buck converter and battery charger. This issue is due to the logic level mismatch between the two devices (MAX operates on 1.8V logic while the STM32 operates on 3.3V). The problem emerges as highs often being interpreted as lows by the STM32, however, due to variations in STM32 chips, some boards may still work as is the case with the final product. However, future board should include a level converter on the SPI line to prevent significant interference in sensor communication. <br>
+
+2. There is a constant power draw from the LCD display. Power cannot be cut from the display, leading to a constant current draw to the display of approximately 15-20mA. The suggested solution to this problem would be to connect a MOSFET to this trace with the Gate connected to the STM32 for software control.
 
 ## List of Major Components/Datasheets
 
