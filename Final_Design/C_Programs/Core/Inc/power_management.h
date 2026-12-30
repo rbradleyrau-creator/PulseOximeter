@@ -11,6 +11,7 @@
 
 #include "stm32u0xx_hal.h"
 #include <stdbool.h>
+#include "graphics.h"
 
 #define USB_DETECTION_PORT       GPIOB
 #define USB_DETECTION_PIN        GPIO_PIN_1
@@ -21,7 +22,8 @@
 
 #define BTN_ACTIVE_LOW       1    // Button actives on low read
 #define DEBOUNCE_MS          30
-#define PWR_OFF_MS           800  // Time pressed before Power off
+#define PWR_OFF_MS           1000  // Time pressed before Power off
+#define ALT_MODE_MS          200
 
 // Function definitions
 bool Charging_Detected(void);

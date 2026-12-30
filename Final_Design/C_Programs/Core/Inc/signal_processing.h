@@ -57,12 +57,13 @@ float median(float *array, int count);
 float highPassFilter(float input, float *prevInput, float *prevOutput, float alpha);
 float lowPassFilter(float input, float *prevOutput, float alpha);
 void movingAverage(float *array, int length, int numTerms);
+void medianFilter(float *array, int length, int numTerms);
 
 void findPeaks(float *dataBuffer, int length);
 uint16_t heartRate(void);
 void addInterval(float newVal);
 void resetIntervalBuffer();
 
-void calculate_SpO2(float *redSignal, float *irSignal, int length, float *SpO2, float *ratio);
+float calculate_SpO2(float *redSignal, float *irSignal, float dcRed, float dcIR, int length);
 
 #endif /* SIGNAL_PROCESSING_H */

@@ -18,6 +18,7 @@
 #include "ST7735.h"
 #include "stc3115.h"
 #include "GFX_FUNCTIONS.h"
+#include "main.h"
 #include "stm32u0xx_hal.h"
 
 // Port/Pin definitions
@@ -54,7 +55,7 @@ extern int prevHR;
 extern float prevSP02;
 extern float prevCharge;
 extern bool chargeIconActive;
-
+extern bool altMode;
 // Function prototypes
 void ST7735_DrawHeart(uint16_t x, uint16_t y, uint16_t color);
 void ST7735_DrawBolt(uint16_t x, uint16_t y, uint16_t color);

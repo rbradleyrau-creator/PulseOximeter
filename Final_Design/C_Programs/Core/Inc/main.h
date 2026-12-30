@@ -57,7 +57,7 @@ extern "C" {
 void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
-
+int isFingerDetected();
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/

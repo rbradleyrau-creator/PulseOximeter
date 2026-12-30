@@ -14,7 +14,7 @@
  * Driver for the MAX86141 optical AFE, configured for GREEN-LED HEART
  * RATE ONLY with direct ambient sampling (Figure 2 in the datasheet).
  *
- * Board LED wiring: LED1 = Red, LED2 = IR, LED3 = Green.
+ * Board LED wiring: LED1 = IR, LED2 = Rex, LED3 = Green.
  * Heart rate uses the green LED, so this driver drives LED3.
  *
  * Target: STM32U073KCU6, using the hardware SPI1 peripheral.
@@ -77,7 +77,7 @@
     #define PPG1_ADC_RGE 0x2 // 16uA range
     #define PPG_TINT     0x3 // 117.3us integration time
 #define MAX86141_REG_PPG_CONFIG2        0x12 
-    // Register 0x12 layout: [PPG_SR 7:3][SMP_AVE 3:0] (Pg 55)
+    // Register 0x12 layout: [PPG_SR 7:3][SMP_AVE 2:0] (Pg 55)
     // Refer to Page 69 of datasheet for sample rates
     // Refer to Page 70 of datasheet for sample averaging
     // Note: True sample rate = PPG_SR/SMP_AVE (Ex: 128 sps (base)/2 avg = 64 sps)
@@ -106,20 +106,20 @@
 #define MAX86141_REG_LED_SEQ1           0x20 
 #define MAX86141_REG_LED_SEQ2           0x21 
 #define MAX86141_REG_LED_SEQ3           0x22 
-    // LED Sequence register defenitions
-    #define LEDC1 0x1 // Pulse LED1 (Red)
-    #define LEDC2 0x2 // Pulse LED2 (IR)
+    // LED Sequence register definitions
+    #define LEDC1 0x1 // Pulse LED1 (IR)
+    #define LEDC2 0x2 // Pulse LED2 (Red)
     #define LEDC3 0x3 // Pulse LED3 (Green)
     #define LEDC4 0x0 // No pulse
     #define LEDC5 0x0 // No pulse
     #define LEDC6 0x0 // No pulse
 
-#define MAX86141_REG_LED1_PA            0x23  /* Red */
-#define MAX86141_REG_LED2_PA            0x24  /* IR */
+#define MAX86141_REG_LED1_PA            0x23  /* IR */
+#define MAX86141_REG_LED2_PA            0x24  /* Red */
 #define MAX86141_REG_LED3_PA            0x25  /* Green */
     // LED CURRENTS (mA) (DO NOT EXCEED SELECTED RANGE)
-    #define LED1_CURR 5.0f  // Red
-    #define LED2_CURR 10.0f  // IR
+    #define LED1_CURR 10.0f  // IR
+    #define LED2_CURR 8.0f  // Red
     #define LED3_CURR 10.0f // Green
 #define MAX86141_REG_LED_RANGE1         0x2A
     // Register 0x2A layout: [–][–][LED3_RGE 5:4][LED2_RGE 3:2][LED1_RGE 1:0]
@@ -136,12 +136,12 @@
 #define MAX86141_REG_PART_ID            0xFF
 
 /* FIFO tag values we care about (Table 3 in datasheet, Page 16) */
-#define MAX86141_TAG_PPG1_LEDC1   0x01  /* PPG1, Red LED exposure       */
-#define MAX86141_TAG_PPG1_LEDC2   0x02  /* PPG1, IR LED exposure        */
+#define MAX86141_TAG_PPG1_LEDC1   0x01  /* PPG1, IR LED exposure       */
+#define MAX86141_TAG_PPG1_LEDC2   0x02  /* PPG1, Red LED exposure        */
 #define MAX86141_TAG_PPG1_LEDC3   0x03  /* PPG1, Green LED exposure     */
 // #define MAX86141_TAG_PPG1_LEDC4   0x04  /* PPG1, direct ambient sample  */
-#define MAX86141_TAG_PPG2_LEDC1   0x07  /* PPG2, Red LED exposure       */
-#define MAX86141_TAG_PPG2_LEDC2   0x08  /* PPG2, IR LED exposure        */
+#define MAX86141_TAG_PPG2_LEDC1   0x07  /* PPG2, IR LED exposure       */
+#define MAX86141_TAG_PPG2_LEDC2   0x08  /* PPG2, Red LED exposure        */
 #define MAX86141_TAG_PPG2_LEDC3   0x09  /* PPG2, Green LED exposure     */
 // #define MAX86141_TAG_PPG2_LEDC4   0x0A  /* PPG2, direct ambient sample  */
 #define MAX86141_TAG_INVALID      0x1E  /* attempted read of empty FIFO */
