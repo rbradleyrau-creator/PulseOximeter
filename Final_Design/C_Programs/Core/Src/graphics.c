@@ -39,6 +39,7 @@ int prevHR = 80;        // Any non-zero value works at initialization
 float prevSP02 = 98.0f; // Any non-zero value works at initialization
 float prevCharge = 8;
 bool chargeIconActive = false;
+bool altMode = false;
 
 /**
  * Draws a heart (22 x 18) at a User specified location
@@ -124,7 +125,13 @@ void updateScreen(I2C_HandleTypeDef *hi2c, int hr, float sp02, bool firstInit) {
   }
 
   // Checks if Heartrate has changed, if so, update on screen
-  if (prevHR != hr) {
+  // Grayson only behavior below (remove for official pushes)
+  if (altMode && isFingerDetected()) {
+    altMode = false;
+
+    // Space for an alternative function
+  }
+  else if (prevHR != hr) {
     char hrStr[4];
 
     // Update HR
@@ -137,7 +144,8 @@ void updateScreen(I2C_HandleTypeDef *hi2c, int hr, float sp02, bool firstInit) {
     // Update screen
     ST7735_SetRotation(0); // sets default text rotation
     fillRect(15, 24, 48, 26, BACKGROUND_MAIN);
-    ST7735_WriteString(15, 24, hrStr, Font_16x26, WHITE,BACKGROUND_MAIN);
+    // #FIXME font size back to 16x26
+    ST7735_WriteString(15, 24, hrStr, Font_11x18, WHITE,BACKGROUND_MAIN);
 
     prevHR = hr;
   }
@@ -149,7 +157,7 @@ void updateScreen(I2C_HandleTypeDef *hi2c, int hr, float sp02, bool firstInit) {
     if (sp02 >= 100.0f) {
       // Display 100%
       sprintf(sp02Str, "100%%");
-    } else if (sp02 != 0.0f) {
+    } else if (sp02 >= 70.0f) {
       // %03.1f is not supported, so a workarounds is used
       int leftDot = (int) sp02;
       int rightDot = (int) (10 * sp02) % 10;

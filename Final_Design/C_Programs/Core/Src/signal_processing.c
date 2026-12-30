@@ -128,6 +128,39 @@ void movingAverage(float *array, int length, int numTerms) {
 
 }
 
+void medianFilter(float *array, int length, int numTerms) {
+    int left = numTerms / 2;
+    float window[numTerms];
+    float pending[left]; // Delays writes by `left` samples so unread inputs aren't overwritten
+
+    for (int i = 0; i < length; i++) {
+        // Fill window centered at i, clamping out-of-bounds indices to the nearest edge
+        for (int j = 0; j < numTerms; j++) {
+            int idx = i + j - left;
+            if (idx < 0) {
+                idx = 0;
+            } else if (idx >= length) {
+                idx = length - 1;
+            }
+            window[j] = array[idx];
+        }
+
+        float med = median(window, numTerms);
+
+        // Once `i - left` will no longer be read by future windows, write its result back
+        if (i >= left) {
+            array[i - left] = pending[i % left];
+        }
+        pending[i % left] = med;
+    }
+
+    // Flush the final `left` buffered results into the end of the array
+    int flushStart = (length > left) ? (length - left) : 0;
+    for (int k = flushStart; k < length; k++) {
+        array[k] = pending[k % left];
+    }
+}
+
 
 /**
  * Detect peaks in the data buffer to identify R-peaks.
@@ -269,34 +302,26 @@ void resetIntervalBuffer() {
  * @param SpO2 Pointer to store the calculated SpO2 value
  * @param ratio Pointer to store the calculated ratio (optional)
  */
-void calculate_SpO2(float *redSignal, float  *irSignal, int length, float *SpO2, float *ratio) {
-    float dcRed = 0, dcIR = 0, acRed = 0, acIr = 0, rSig = 0, iSig = 0;
-
-    // Find the DC components of each signal
-    for (int i = 0; i < length; i++) {
-        dcRed += redSignal[i];
-        dcIR += irSignal[i];
-    }
-    dcRed /= length;
-    dcIR /= length;
+float calculate_SpO2(float *redSignal, float  *irSignal, float dcRed, float dcIR, int length) {
+    float ratio = 0, acRed = 0, acIr = 0, rSig = 0, iSig = 0;
 
     // Calculate the RMS of the signals (AC component)
     for (int i = 0; i < length; i++) {
-        rSig = redSignal[i] - dcRed;
-        iSig = irSignal[i] - dcIR;
+        rSig = redSignal[i];
+        iSig = irSignal[i];
         acRed += rSig * rSig;
         acIr += iSig * iSig;
     }
-    acRed = sqrt(acRed / length);
-    acIr = sqrt(acIr / length);
+    acRed = sqrt(acRed / (length));
+    acIr = sqrt(acIr / (length));
 
     // Calculate the ratio of AC components
     // Ratio = (acR / dcR) / (acIR / dcIR)
     if (dcRed > 0.001 && dcIR >= 0.001) {
-        *ratio = (acRed / dcRed) / (acIr / dcIR);
+        ratio = (acRed / dcRed) / (acIr / dcIR);
     }
 
     // Estimate SpO2 using the ratio
-    *SpO2 = 110.0 - 25.0 * (*ratio);  // Adjust coefficients as needed
+    return 110.0 - 25.0 * ratio;  // Adjust coefficients as needed
 }
  

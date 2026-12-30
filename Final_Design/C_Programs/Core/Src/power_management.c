@@ -6,6 +6,7 @@
  * @date August 27th, 2026
  */
 
+#include "stm32u0xx_hal.h"
 #include <power_management.h>
 
 /**
@@ -49,11 +50,18 @@ void Pwr_Btn_CheckForPress(void)
     }
 
     uint32_t start = HAL_GetTick();
+    uint32_t timePressed = 0;
     while (Pwr_Btn_IsPressed()) {
-        if ((HAL_GetTick() - start) >= PWR_OFF_MS) {
-            EnterShutdown();
-        }
+        timePressed = HAL_GetTick() - start;
     }
+
+    if (timePressed >= PWR_OFF_MS) {
+        EnterShutdown();
+    }
+    else if (timePressed >= ALT_MODE_MS) {
+        altMode = true;
+    }
+
     return; // released before PWR_OFF_MS
 }
 

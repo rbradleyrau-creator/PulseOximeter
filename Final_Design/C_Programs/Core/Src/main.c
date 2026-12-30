@@ -31,14 +31,14 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
-#define BUFFER_SIZE 512 // Number of samples before peaks are computed (10*128)
-// We toss out the first second so 128 + 896 = 1024
-#define BUFFER_SAMPLE_START 32
-#define HR_HP_FILTER_ALPHA 0.675f
-#define HR_LP_FILTER_ALPHA 0.308f
 #define SP02_HP_FILTER_ALPHA 0.9543f
 #define SP02_LP_FILTER_ALPHA 0.6180f
+#define HR_HP_FILTER_ALPHA 0.675f
+#define HR_LP_FILTER_ALPHA 0.308f
+
+#define BUFFER_SIZE 512 // Number of samples before peaks are computed (10*128)
+#define BUFFER_SAMPLE_START 32 // We toss out the first half-second so 64 / 2 = 32
+#define MEDIAN_FILT_PNT 5 // 5-point median filter for corrupted samples
 #define FINGER_THRESHOLD_MIN 50000.0f
 #define LOOP_DELAY 1000 / FS
 /* USER CODE END PD */
@@ -66,14 +66,10 @@ static volatile uint32_t ir_pd2         = 0;
 static volatile uint32_t green_pd2      = 0;
 
 // Variable declarations/initializations
-float rBuffer[BUFFER_SIZE] = {0}, iBuffer[BUFFER_SIZE] = {0};
+float rBuffer[BUFFER_SIZE] = {0.0f}, iBuffer[BUFFER_SIZE] = {0.0f};
 float gBuffer[BUFFER_SIZE] = {0.0f};
 int bufferIdx = 0, hr = 0;
-float sp02 = 0.0f, ratio = 0.0f;
-
-float hp_prevInput_red = 0.0f, hp_prevOutput_red = 0.0f, lp_prevOutput_red = 0.0f;
-float hp_prevInput_ir = 0.0f, hp_prevOutput_ir = 0.0f, lp_prevOutput_ir = 0.0f;
-float hp_prevInput_grn = 0.0f, hp_prevOutput_grn = 0.0f, lp_prevOutput_grn = 0.0f;
+float sp02 = 0.0f;
 
 /* USER CODE END PV */
 
@@ -85,7 +81,6 @@ static void MX_I2C1_Init(void);
 static void MX_SPI1_Init(void);
 static void MX_SPI3_Init(void);
 /* USER CODE BEGIN PFP */
-static int isFingerDetected();
 static void PERIPHERAL_Init(); // initializes all peripherals
 static void updateHR();
 static void updateSP02();
@@ -96,34 +91,28 @@ static void updateSP02();
 static void on_sample(const MAX86141_Sample *s)
 {
     switch (s->tag) {
-        case MAX86141_TAG_PPG1_LEDC1: red_pd1 = s->value; break;     // PPG1 Red
-        case MAX86141_TAG_PPG1_LEDC2: ir_pd1 = s->value; break;      // PPG1 IR
+        case MAX86141_TAG_PPG1_LEDC1: ir_pd1 = s->value; break;      // PPG1 IR
+        case MAX86141_TAG_PPG1_LEDC2: red_pd1 = s->value; break;     // PPG1 Red
         case MAX86141_TAG_PPG1_LEDC3: green_pd1 = s->value; break;   // PPG1 Green
-        case MAX86141_TAG_PPG2_LEDC1: red_pd2 = s->value; 
-          // Update red buffer
-          if (bufferIdx < BUFFER_SIZE) { // Out of Range protection
-            float avgRed = ((float) red_pd1 + (float) red_pd2) / 2;
-            float hpFiltered = highPassFilter(avgRed, &hp_prevInput_red, &hp_prevOutput_red, SP02_HP_FILTER_ALPHA);
-            float lpFiltered = lowPassFilter(hpFiltered, &lp_prevOutput_red, SP02_LP_FILTER_ALPHA);
-            rBuffer[bufferIdx] = lpFiltered;
-          }
-        break;     // PPG2 Red
-        case MAX86141_TAG_PPG2_LEDC2: ir_pd2 = s->value; 
+        case MAX86141_TAG_PPG2_LEDC1: ir_pd2 = s->value; 
           // Update IR buffer
           if (bufferIdx < BUFFER_SIZE) { // Out of Range protection
             float avgIR = ((float) ir_pd1 + (float) ir_pd2) / 2;
-            float hpFiltered = highPassFilter(avgIR, &hp_prevInput_ir, &hp_prevOutput_ir, SP02_HP_FILTER_ALPHA);
-            float lpFiltered = lowPassFilter(hpFiltered, &lp_prevOutput_ir, SP02_LP_FILTER_ALPHA);
-            iBuffer[bufferIdx] = lpFiltered;
+            iBuffer[bufferIdx] = avgIR;
           }
         break;      // PPG2 IR
+        case MAX86141_TAG_PPG2_LEDC2: red_pd2 = s->value; 
+          // Update red buffer
+          if (bufferIdx < BUFFER_SIZE) { // Out of Range protection
+            float avgRed = ((float) red_pd1 + (float) red_pd2) / 2;
+            rBuffer[bufferIdx] = avgRed;
+          }
+        break;     // PPG2 Red
         case MAX86141_TAG_PPG2_LEDC3: green_pd2 = s->value;
           // Update green buffer
           if (bufferIdx < BUFFER_SIZE) {
             float avgGreen = ((float) green_pd1 + (float) green_pd2) / 2;
-            float hpFiltered = highPassFilter(avgGreen, &hp_prevInput_grn, &hp_prevOutput_grn, HR_HP_FILTER_ALPHA);
-            float lpFiltered = lowPassFilter(hpFiltered, &lp_prevOutput_grn, HR_LP_FILTER_ALPHA);
-            gBuffer[bufferIdx] = lpFiltered;
+            gBuffer[bufferIdx] = avgGreen;
 
             bufferIdx++; // increment all buffers (green is collected last)
           }
@@ -202,7 +191,7 @@ int main(void)
 
       if (!isFingerDetected()) {
         // Reset data collection until finger is detected again.
-        bufferIdx = 0;
+        // bufferIdx = 0;
         hr = 0;
         sp02 = 0.0f;
         resetIntervalBuffer();
@@ -483,7 +472,7 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-static int isFingerDetected() {
+int isFingerDetected() {
 
   float currGreen = ((float) green_pd1 + (float) green_pd2) / 2;
 
@@ -521,13 +510,43 @@ static void PERIPHERAL_Init() {
 }
 
 static void updateHR() {
-  movingAverage(gBuffer, BUFFER_SIZE, MOV_AVG_AMT);
+
+  medianFilter(gBuffer, BUFFER_SIZE, MEDIAN_FILT_PNT);
+
+  float hpFiltered;
+  float hp_prevInput_grn = gBuffer[0], hp_prevOutput_grn = 0.0f, lp_prevOutput_grn = 0.0f;
+  for (int i = 0; i < BUFFER_SIZE; i++) {
+    hpFiltered = highPassFilter(gBuffer[i], &hp_prevInput_grn, &hp_prevOutput_grn, HR_HP_FILTER_ALPHA);
+    gBuffer[i] = lowPassFilter(hpFiltered, &lp_prevOutput_grn, HR_LP_FILTER_ALPHA);
+  }
+
   findPeaks(gBuffer + BUFFER_SAMPLE_START, BUFFER_SIZE - BUFFER_SAMPLE_START);
   hr = (int) heartRate();
 }
 
 static void updateSP02() {
-  calculate_SpO2(rBuffer, iBuffer, BUFFER_SIZE, &sp02, &ratio);
+
+  medianFilter(rBuffer, BUFFER_SIZE, MEDIAN_FILT_PNT);
+  medianFilter(iBuffer, BUFFER_SIZE, MEDIAN_FILT_PNT);
+
+  float dcRed = mean(rBuffer, BUFFER_SIZE);
+  float dcIR = mean(iBuffer, BUFFER_SIZE);
+
+   // Filter before finding AC component
+  float hpFiltered;
+  float hp_prevInput_red = rBuffer[0] - dcRed, hp_prevOutput_red = rBuffer[0] - dcRed, lp_prevOutput_red = rBuffer[0] - dcRed;
+  for (int i = 0; i < BUFFER_SIZE; i++) {
+    hpFiltered = highPassFilter(rBuffer[i] - dcRed, &hp_prevInput_red, &hp_prevOutput_red, SP02_HP_FILTER_ALPHA);
+    rBuffer[i] = lowPassFilter(hpFiltered, &lp_prevOutput_red, SP02_LP_FILTER_ALPHA);
+  }
+
+  float hp_prevInput_ir = iBuffer[0] - dcIR, hp_prevOutput_ir = iBuffer[0] - dcIR, lp_prevOutput_ir = iBuffer[0] - dcIR;
+  for (int i = 0; i < BUFFER_SIZE; i++) {
+    hpFiltered = highPassFilter(iBuffer[i] - dcIR, &hp_prevInput_ir, &hp_prevOutput_ir, SP02_HP_FILTER_ALPHA);
+    iBuffer[i] = lowPassFilter(hpFiltered, &lp_prevOutput_ir, SP02_LP_FILTER_ALPHA);
+  }
+
+  sp02 = (float) calculate_SpO2(rBuffer + BUFFER_SAMPLE_START, iBuffer + BUFFER_SAMPLE_START, dcRed, dcIR, BUFFER_SIZE - BUFFER_SAMPLE_START);
 }
 /* USER CODE END 4 */
 
