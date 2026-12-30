@@ -52,7 +52,11 @@ the buck converter was interfering with the SPI communication between the STM32 
  <br><br>
 	Once testing was completed, the enclosure was printed and the device was assembled. A demonstration is available below for the completed project.
 	
-As of 12/16/2026, the demonstration is a work in progress.
+<div align="center">
+  
+   [![Pulse Oximeter Demonstration](https://img.youtube.com/vi/E9MrscqHAng/0.jpg)](https://www.youtube.com/watch?v=E9MrscqHAng)
+   
+</div>
 
 
 ## List of Major Components/Datasheets
