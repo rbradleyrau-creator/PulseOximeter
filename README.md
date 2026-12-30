@@ -2,6 +2,18 @@
 
 This repository contains the schematics, designs, and other information regarding the design of a personal Pulse Oximeter. As part of the design process, the overal pulse oximeter design was broken up into three smaller milestones to allow for easier testing and prototyping before moving on to a final design. More information on each of these milestones and the final design can be found via the links below.
 
+<div align="center">
+  <img src="https://github.com/rbradleyrau-creator/PulseOximeter/blob/main/PulseOximeterTimeline.jpeg" alt="Project timeline"> 
+</div>
+
+<div align="center">
+
+  ### Final Product Demonstration
+  
+   [![Pulse Oximeter Demonstration](https://img.youtube.com/vi/E9MrscqHAng/0.jpg)](https://www.youtube.com/watch?v=E9MrscqHAng)
+   
+</div>
+
 ## Milestone 1: SpO2 & HR Sensor 
 
   This milestone involves creating a breakout board that isolates the sensor to be used in the final system. The implementation includes an Optical Pulse Oximeter/Heart-Rate Sensor and a linear voltage regular connected to headers. Through this, an external processor can be programmed to interface with the sensor and testing can be performed to determine the best layout in the final design. This board will also be used to write firmware for the final design. 
@@ -20,7 +32,7 @@ This repository contains the schematics, designs, and other information regardin
 
   [Read More](https://github.com/rbradleyrau-creator/PulseOximeter/tree/main/Milestone_3%3ALCD_Display)
 
-# Final Design [WIP]
+# Final Design 
 
   The final design for this project includes an SpO2/HR sensor connected to an STM32. The STM32 reads data from the sensor and displays it to the LCD display. The system incorporates a battery for portable use with a USB port for charging. The system also enters deep sleep when not in use which is controlled via an ON/OFF switch. The display features both the heartrate readings, SpO2 readings, and the remaining battery life. All the previously mentioned parts are combined into a single, double-sided PCB and encased inside a 3D printed enclosure. This enclosure includes padding just below the sensor along with an adjustable band allowing the device to be mounted to a finger.
 
